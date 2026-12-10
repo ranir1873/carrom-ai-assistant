@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrom AI Aim Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b19;color:white;font-family:Arial,sans-serif;padding:18px}
+h2{text-align:center;color:#54e0a2}
+p{text-align:center;color:#c5d5ce}
+.card{background:#1c302b;padding:16px;border-radius:16px;margin:14px 0}
+canvas{width:100%;background:#d9ad70;border:9px solid #75431e;border-radius:12px;touch-action:manipulation}
+button{background:#16a36b;color:white;border:0;padding:13px;border-radius:10px;margin:4px;font-weight:bold}
+button:active{opacity:.7}
+.result{font-size:18px;color:#54e0a2;text-align:center;margin:12px}
+</style>
+</head>
+<body>
+<h2>🎯 Carrom AI Aim Assistant</h2>
+<p>Practice your carrom shots</p>
+
+<div class="card">
+<p id="step">১. বোর্ডে Striker-এর জায়গায় ট্যাপ করো</p>
+<canvas id="board" width="600" height="600"></canvas>
+<div style="text-align:center">
+<button onclick="reset()">Reset</button>
+<button onclick="calculate()">Calculate Aim</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Choose Pocket</h3>
+<button onclick="pocket=0;draw()">Top Left</button>
+<button onclick="pocket=1;draw()">Top Right</button>
+<button onclick="pocket=2;draw()">Bottom Left</button>
+<button onclick="pocket=3;draw()">Bottom Right</button>
+</div>
+
+<div class="card">
+<h3>AI Shot Result</h3>
+<div class="result" id="result">Place striker and coin first.</div>
+</div>
+
+<script>
+const c=document.getElementById("board");
+const ctx=c.getContext("2d");
+let striker=null,coin=null,pocket=0,stage=0;
+
+const pockets=[
+{x:35,y:35},{x:565,y:35},
+{x:35,y:565},{x:565,y:565}
+];
+
+function draw(){
+ctx.clearRect(0,0,600,600);
+ctx.fillStyle="#e5bc83";
+ctx.fillRect(0,0,600,600);
+ctx.strokeStyle="#74451f";
+ctx.lineWidth=5;
+ctx.strokeRect(65,65,470,470);
+
+for(const p of pockets){
+ctx.fillStyle="#21160e";
+ctx.beginPath();ctx.arc(p.x,p.y,24,0,Math.PI*2);ctx.fill();
+}
+if(striker)disc(striker,"#2877e8",17);
+if(coin)disc(coin,"#d12e25",14);
+}
+
+function disc(p,color,r){
+ctx.fillStyle=color;
+ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="white";ctx.lineWidth=3;ctx.stroke();
+}
+
+c.addEventListener("click",e=>{
+const r=c.getBoundingClientRect();
+const x=(e.clientX-r.left)*600/r.width;
+const y=(e.clientY-r.top)*600/r.height;
+if(stage===0){
+striker={x,y};stage=1;
+document.getElementById("step").innerText="২. বোর্ডে Coin-এর জায়গায় ট্যাপ করো";
+}else{
+coin={x,y};stage=0;
+document.getElementById("step").innerText="৩. Calculate Aim চাপো";
+}
+document.getElementById("result").innerText="Position saved.";
+draw();
+});
+
+function calculate(){
+if(!striker||!coin){
+document.getElementById("result").innerText="Place both striker and coin first.";
+return;
+}
+const p=pockets[pocket];
+let dx=p.x-coin.x,dy=p.y-coin.y;
+let d=Math.hypot(dx,dy);
+if(d<1)return;
+let ux=dx/d,uy=dy/d;
+let ghost={x:coin.x-ux*31,y:coin.y-uy*31};
+let angle=Math.atan2(ghost.y-striker.y,ghost.x-striker.x)*180/Math.PI;
+ctx.strokeStyle="#00a66c";ctx.lineWidth=5;
+ctx.beginPath();
+ctx.moveTo(striker.x,striker.y);
+ctx.lineTo(ghost.x,ghost.y);
+ctx.lineTo(coin.x,coin.y);
+ctx.lineTo(p.x,p.y);
+ctx.stroke();
+document.getElementById("result").innerText=
+"Suggested Aim Angle: "+angle.toFixed(1)+"°";
+}
+function reset(){
+striker=null;coin=null;stage=0;
+document.getElementById("step").innerText="১. বোর্ডে Striker-এর জায়গায় ট্যাপ করো";
+document.getElementById("result").innerText="Place striker and coin first.";
+draw();
+}
+draw();
+</script>
+</body>
+</html>
